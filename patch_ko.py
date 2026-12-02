@@ -1,5 +1,11 @@
 import re
 
+PRETENDARD_CSS_URL = (
+    "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/"
+    "variable/pretendardvariable-dynamic-subset.min.css"
+)
+
+
 def patch_lang_enum():
     path = "src/constant/index.ts"
     with open(path, encoding="utf-8") as f:
@@ -104,16 +110,17 @@ def remove_dashboard_upgrade_menu():
     )
     content = func_pattern.sub("", content)
 
-        # ref가 더 이상 쓰이지 않으면 import에서도 제거
+    # ref가 더 이상 쓰이지 않으면 import에서도 제거
     if "ref(" not in content:
         content = content.replace(
             "import { computed, ref } from 'vue'",
             "import { computed } from 'vue'",
         )
-        
+
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
     print("removed dashboard upgrade menu items + cleaned up unused script code")
+
 
 def patch_update_check_url():
     path = "src/assembly/version.ts"
@@ -128,7 +135,8 @@ def patch_update_check_url():
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
     print("patched update-check URL to use new repo")
-    
+
+
 def customize_version_display():
     path = "src/components/settings/general/ZashboardSettings.vue"
     with open(path, encoding="utf-8") as f:
@@ -161,7 +169,8 @@ def customize_version_display():
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
-        
+
+
 def patch_latency_targets():
     # 1) src/api/latency.ts: cloudflare -> naver, github -> google
     path = "src/api/latency.ts"
@@ -246,6 +255,7 @@ import { baiduLatency, googleLatency, naverLatency, youtubeLatency } from '@/hel
         f.write(content)
     print("patched latency targets (Baidu/Naver/Google/YouTube)")
 
+
 def patch_dayjs_locale():
     path = "src/helper/dayjs.ts"
     with open(path, encoding="utf-8") as f:
@@ -262,7 +272,8 @@ def patch_dayjs_locale():
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
-        
+
+
 def remove_url_settings_section():
     path = "src/components/common/DashboardSettings.vue"
     with open(path, encoding="utf-8") as f:
@@ -335,14 +346,50 @@ def remove_url_settings_section():
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
-        
+
+
+def add_pretendard_font():
+    # 기존 폰트는 그대로 두고, index.html 에 Pretendard CDN + font-family 우선 적용만 추가
+    path = "index.html"
+    with open(path, encoding="utf-8") as f:
+        content = f.read()
+
+    if "pretendard" in content.lower():
+        print("Pretendard already present, skipping")
+        return
+
+    block = f"""    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" crossorigin href="{PRETENDARD_CSS_URL}" />
+    <style>
+      :root {{
+        --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        --default-font-family: var(--font-sans);
+      }}
+      html,
+      body,
+      button,
+      input,
+      select,
+      textarea {{
+        font-family: var(--font-sans) !important;
+      }}
+    </style>
+"""
+    content = content.replace("</head>", block + "  </head>")
+
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+    print("added Pretendard font to index.html")
+
+
 if __name__ == "__main__":
     patch_lang_enum()
     patch_i18n_index()
     patch_language_select()
-    #remove_dashboard_upgrade_menu()
+    # remove_dashboard_upgrade_menu()
     patch_update_check_url()
     customize_version_display()
     patch_latency_targets()
     patch_dayjs_locale()
     remove_url_settings_section()
+    add_pretendard_font()
